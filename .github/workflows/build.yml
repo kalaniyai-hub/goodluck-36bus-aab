@@ -23,18 +23,18 @@ jobs:
           node-version: "20"
 
       - name: Setup Java 17
-        id: setup_java
         uses: actions/setup-java@v4
         with:
           distribution: "temurin"
           java-version: "17"
 
+      - name: Accept Android SDK Licenses
+        run: yes | sdkmanager --licenses >/dev/null 2>&1 || true
+
       - name: Install Bubblewrap
         run: npm install -g @bubblewrap/cli
 
       - name: Generate signed keystore and TWA project
-        env:
-          JDK_PATH: ${{ steps.setup_java.outputs.path }}
         run: |
           keytool -genkeypair -v -keystore android.keystore \
             -alias goodluck36bus -keyalg RSA -keysize 2048 \
@@ -43,7 +43,6 @@ jobs:
 
           mkdir -p app_src
           cd app_src
-          printf "n\n${JDK_PATH}\nn\n${ANDROID_HOME}\n" | bubblewrap init --manifest="https://goodluckbusbookingchat.netlify.app/" || true
           cat << 'EOF' > twa-manifest.json
           {
             "packageId": "io.github.kalaniyai_hub.twa",
@@ -77,19 +76,23 @@ jobs:
             }
           }
           EOF
-          printf "n\n${JDK_PATH}\nn\n${ANDROID_HOME}\n" | bubblewrap update
+          bubblewrap update --skipPwaValidation || true
 
       - name: Build Android App Bundle (.aab)
         env:
           BUBBLEWRAP_KEYSTORE_PASSWORD: GoodLuck@36Bus
           BUBBLEWRAP_KEY_PASSWORD: GoodLuck@36Bus
-          JDK_PATH: ${{ steps.setup_java.outputs.path }}
         run: |
           cd app_src
-          printf "n\n${JDK_PATH}\nn\n${ANDROID_HOME}\n" | bubblewrap build --skipPwaValidation
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew bundleRelease -Pandroid.injected.signing.store.file=../android.keystore -Pandroid.injected.signing.store.password=GoodLuck@36Bus -Pandroid.injected.signing.key.alias=goodluck36bus -Pandroid.injected.signing.key.password=GoodLuck@36Bus
+          else
+            bubblewrap build --skipPwaValidation
+          fi
 
       - name: Upload AAB Artifact
         uses: actions/upload-artifact@v4
         with:
           name: goodluck-36bus-release-aab
-          path: "**/app-release-signed.aab"
+          path: "**/*.aab"

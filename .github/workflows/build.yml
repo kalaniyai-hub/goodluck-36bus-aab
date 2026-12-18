@@ -40,7 +40,7 @@ jobs:
 
           mkdir -p app_src
           cd app_src
-          printf "y\ny\n" | bubblewrap init --manifest="https://goodluckbusbookingchat.netlify.app/" || true
+          printf "n\n" | bubblewrap init --manifest="https://goodluckbusbookingchat.netlify.app/" || true
           cat << 'EOF' > twa-manifest.json
           {
             "packageId": "io.github.kalaniyai_hub.twa",
@@ -74,7 +74,7 @@ jobs:
             }
           }
           EOF
-          bubblewrap update
+          printf "n\n" | bubblewrap update
 
       - name: Build Android App Bundle (.aab)
         env:
@@ -82,7 +82,7 @@ jobs:
           BUBBLEWRAP_KEY_PASSWORD: GoodLuck@36Bus
         run: |
           cd app_src
-          yes | bubblewrap build --skipPwaValidation
+          printf "n\n" | bubblewrap build --skipPwaValidation
 
       - name: Upload AAB Artifact
         uses: actions/upload-artifact@v4

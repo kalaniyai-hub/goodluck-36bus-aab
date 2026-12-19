@@ -12,7 +12,6 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-      JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
       PATH: /usr/local/lib/android/sdk/cmdline-tools/latest/bin:/usr/local/lib/android/sdk/platform-tools:/usr/local/bin:/usr/bin:/bin
     steps:
       - name: Checkout repository
@@ -36,8 +35,21 @@ jobs:
       - name: Install Bubblewrap
         run: npm install -g @bubblewrap/cli
 
-      - name: Generate signed keystore and TWA project
+      - name: Configure Bubblewrap and generate TWA project
         run: |
+          JDK_DIR="${{ steps.setup_java.outputs.path }}"
+          if [ -z "$JDK_DIR" ]; then
+            JDK_DIR="/usr/lib/jvm/temurin-17-jdk-amd64"
+          fi
+
+          mkdir -p ~/.bubblewrap
+          cat << EOF > ~/.bubblewrap/config.json
+          {
+            "jdkPath": "${JDK_DIR}",
+            "androidSdkPath": "/usr/local/lib/android/sdk"
+          }
+          EOF
+
           keytool -genkeypair -v -keystore android.keystore \
             -alias goodluck36bus -keyalg RSA -keysize 2048 \
             -validity 10000 -storepass GoodLuck@36Bus -keypass GoodLuck@36Bus \
@@ -62,7 +74,7 @@ jobs:
               "alias": "goodluck36bus"
             },
             "appVersionName": "1.0.0",
-            "appVersionCode": 1,
+            "appVersionCode": 2,
             "enableNotifications": false,
             "shortcuts": [],
             "generatorApp": "bubblewrap-cli",
@@ -78,8 +90,7 @@ jobs:
             }
           }
           EOF
-          JDK_DIR=$(dirname $(dirname $(readlink -f $(which java))))
-          printf "n\n${JDK_DIR}\nn\n${ANDROID_HOME}\n" | bubblewrap update --skipPwaValidation || true
+          bubblewrap update --skipPwaValidation < /dev/null || true
 
       - name: Build Android App Bundle (.aab)
         env:
@@ -87,12 +98,15 @@ jobs:
           BUBBLEWRAP_KEY_PASSWORD: GoodLuck@36Bus
         run: |
           cd app_src
-          JDK_DIR=$(dirname $(dirname $(readlink -f $(which java))))
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
-            ./gradlew bundleRelease -Pandroid.injected.signing.store.file=../android.keystore -Pandroid.injected.signing.store.password=GoodLuck@36Bus -Pandroid.injected.signing.key.alias=goodluck36bus -Pandroid.injected.signing.key.password=GoodLuck@36Bus
+            ./gradlew bundleRelease \
+              -Pandroid.injected.signing.store.file="$(pwd)/../android.keystore" \
+              -Pandroid.injected.signing.store.password=GoodLuck@36Bus \
+              -Pandroid.injected.signing.key.alias=goodluck36bus \
+              -Pandroid.injected.signing.key.password=GoodLuck@36Bus
           else
-            printf "n\n${JDK_DIR}\nn\n${ANDROID_HOME}\n" | bubblewrap build --skipPwaValidation
+            bubblewrap build --skipPwaValidation < /dev/null
           fi
 
       - name: Upload AAB Artifact

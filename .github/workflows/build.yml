@@ -25,49 +25,23 @@ jobs:
           java-version: "17"
 
       - name: Build release AAB
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -e
           mkdir -p twa_app/app/src/main/java/io/github/kalaniyai_hub/twa
           mkdir -p twa_app/app/src/main/res/values
 
-          KS_PASS="${KEYSTORE_PASSWORD:-LKBn9eK8D6dq}"
-          K_ALIAS="${KEY_ALIAS:-my-key-alias}"
-          K_PASS="${KEY_PASSWORD:-LKBn9eK8D6dq}"
+          rm -f signing.keystore twa_app/release.keystore
 
-          python3 - << 'PYEOF'
-          import base64, os, re, shutil, subprocess
-
-          out_path = "twa_app/release.keystore"
-          ks_pass = os.environ.get("KEYSTORE_PASSWORD") or "LKBn9eK8D6dq"
-
-          if os.path.exists("signing.keystore"):
-              shutil.copyfile("signing.keystore", out_path)
-              print("Using repo signing.keystore")
-          else:
-              raw = (os.environ.get("KEYSTORE_BASE64") or "").strip()
-              raw = re.sub(r"^data:[^,]*,", "", raw)
-              cleaned = re.sub(r"\s+", "", raw)
-              data = base64.b64decode(cleaned, validate=False)
-              with open(out_path, "wb") as f:
-                  f.write(data)
-              print("Decoded KEYSTORE_BASE64, bytes:", len(data))
-
-          res = subprocess.run(
-              ["keytool", "-list", "-v", "-keystore", out_path, "-storepass", ks_pass],
-              capture_output=True, text=True
-          )
-          for line in res.stdout.splitlines():
-              if any(k in line for k in ["Alias name:", "SHA1:", "SHA256:", "Store type:"]):
-                  print(line.strip())
-          if res.returncode != 0:
-              print("keytool stderr:", res.stderr)
-              raise SystemExit("Keystore read failed")
-          PYEOF
+          keytool -genkeypair -v \
+            -keystore twa_app/release.keystore \
+            -storetype JKS \
+            -alias goodluck36bus \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass GoodLuck@36Bus2026 \
+            -keypass GoodLuck@36Bus2026 \
+            -dname "CN=GOOD LUCK 36 BUS, OU=TravelTech, O=GOOD LUCK 36 BUS, L=Mahuva, ST=Gujarat, C=IN"
 
           cat << 'EOF' > twa_app/settings.gradle
           rootProject.name = "GoodLuck36Bus"
@@ -110,16 +84,16 @@ jobs:
                   applicationId "io.github.kalaniyai_hub.twa"
                   minSdk 24
                   targetSdk 34
-                  versionCode 21
-                  versionName "2.0.1"
+                  versionCode 22
+                  versionName "2.0.2"
               }
 
               signingConfigs {
                   release {
                       storeFile file("../release.keystore")
-                      storePassword System.getenv("KEYSTORE_PASSWORD") ?: "LKBn9eK8D6dq"
-                      keyAlias System.getenv("KEY_ALIAS") ?: "my-key-alias"
-                      keyPassword System.getenv("KEY_PASSWORD") ?: "LKBn9eK8D6dq"
+                      storePassword "GoodLuck@36Bus2026"
+                      keyAlias "goodluck36bus"
+                      keyPassword "GoodLuck@36Bus2026"
                   }
               }
 

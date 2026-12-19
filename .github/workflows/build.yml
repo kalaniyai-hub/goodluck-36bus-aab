@@ -35,7 +35,14 @@ jobs:
           mkdir -p twa_app/app/src/main/java/io/github/kalaniyai_hub/twa
           mkdir -p twa_app/app/src/main/res/values
 
-          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > twa_app/android.keystore
+          if [ -f "signing.keystore" ]; then
+            cp signing.keystore twa_app/android.keystore
+          else
+            CLEAN_B64=$(printf '%s' "$KEYSTORE_BASE64" | sed 's/^data:[^,]*,//' | tr -d '[:space:]')
+            (printf '%s' "$CLEAN_B64" | base64 -d > twa_app/android.keystore) || (printf '%s' "$CLEAN_B64" | openssl base64 -d -A > twa_app/android.keystore)
+          fi
+
+          ls -lh twa_app/android.keystore
 
           cat << 'EOF' > twa_app/settings.gradle
           rootProject.name = "GoodLuck36Bus"
@@ -78,8 +85,8 @@ jobs:
                   applicationId "io.github.kalaniyai_hub.twa"
                   minSdk 24
                   targetSdk 34
-                  versionCode 8
-                  versionName "1.0.7"
+                  versionCode 10
+                  versionName "1.0.9"
               }
 
               signingConfigs {

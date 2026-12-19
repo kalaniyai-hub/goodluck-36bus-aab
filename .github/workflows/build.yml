@@ -1,4 +1,4 @@
-name: Build GOOD LUCK 36 BUS AAB
+name: Build GOOD LUCK 36 BUS AAB Fresh
 
 on:
   workflow_dispatch:
@@ -24,35 +24,22 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Create Gradle TWA project and build signed AAB
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      - name: Generate fresh keystore and build release AAB
         run: |
           set -e
           mkdir -p twa_app/app/src/main/java/io/github/kalaniyai_hub/twa
           mkdir -p twa_app/app/src/main/res/values
 
-          python3 - << 'PYEOF'
-          import base64, os, re, shutil
-
-          out_path = "twa_app/android.keystore"
-          if os.path.exists("signing.keystore"):
-              shutil.copyfile("signing.keystore", out_path)
-              print("Copied signing.keystore directly, size:", os.path.getsize(out_path))
-          else:
-              raw = os.environ.get("KEYSTORE_BASE64", "")
-              raw = re.sub(r"^data:[^,]*,", "", raw.strip())
-              cleaned = re.sub(r"\s+", "", raw)
-              if not cleaned:
-                  raise SystemExit("ERROR: Neither signing.keystore nor KEYSTORE_BASE64 found.")
-              data = base64.b64decode(cleaned, validate=False)
-              with open(out_path, "wb") as f:
-                  f.write(data)
-              print("Decoded KEYSTORE_BASE64 via Python, size:", len(data))
-          PYEOF
+          keytool -genkeypair -v \
+            -keystore twa_app/release.keystore \
+            -storetype JKS \
+            -alias goodluck36bus \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass GoodLuck@36Bus2026 \
+            -keypass GoodLuck@36Bus2026 \
+            -dname "CN=GOOD LUCK 36 BUS, OU=TravelTech, O=GOOD LUCK 36 BUS, L=Mahuva, ST=Gujarat, C=IN"
 
           cat << 'EOF' > twa_app/settings.gradle
           rootProject.name = "GoodLuck36Bus"
@@ -95,16 +82,16 @@ jobs:
                   applicationId "io.github.kalaniyai_hub.twa"
                   minSdk 24
                   targetSdk 34
-                  versionCode 12
-                  versionName "1.0.11"
+                  versionCode 20
+                  versionName "2.0.0"
               }
 
               signingConfigs {
                   release {
-                      storeFile file("../android.keystore")
-                      storePassword System.getenv("KEYSTORE_PASSWORD")
-                      keyAlias System.getenv("KEY_ALIAS")
-                      keyPassword System.getenv("KEY_PASSWORD")
+                      storeFile file("../release.keystore")
+                      storePassword "GoodLuck@36Bus2026"
+                      keyAlias "goodluck36bus"
+                      keyPassword "GoodLuck@36Bus2026"
                   }
               }
 

@@ -35,14 +35,24 @@ jobs:
           mkdir -p twa_app/app/src/main/java/io/github/kalaniyai_hub/twa
           mkdir -p twa_app/app/src/main/res/values
 
-          if [ -f "signing.keystore" ]; then
-            cp signing.keystore twa_app/android.keystore
-          else
-            CLEAN_B64=$(printf '%s' "$KEYSTORE_BASE64" | sed 's/^data:[^,]*,//' | tr -d '[:space:]')
-            (printf '%s' "$CLEAN_B64" | base64 -d > twa_app/android.keystore) || (printf '%s' "$CLEAN_B64" | openssl base64 -d -A > twa_app/android.keystore)
-          fi
+          python3 - << 'PYEOF'
+          import base64, os, re, shutil
 
-          ls -lh twa_app/android.keystore
+          out_path = "twa_app/android.keystore"
+          if os.path.exists("signing.keystore"):
+              shutil.copyfile("signing.keystore", out_path)
+              print("Copied signing.keystore directly, size:", os.path.getsize(out_path))
+          else:
+              raw = os.environ.get("KEYSTORE_BASE64", "")
+              raw = re.sub(r"^data:[^,]*,", "", raw.strip())
+              cleaned = re.sub(r"\s+", "", raw)
+              if not cleaned:
+                  raise SystemExit("ERROR: Neither signing.keystore nor KEYSTORE_BASE64 found.")
+              data = base64.b64decode(cleaned, validate=False)
+              with open(out_path, "wb") as f:
+                  f.write(data)
+              print("Decoded KEYSTORE_BASE64 via Python, size:", len(data))
+          PYEOF
 
           cat << 'EOF' > twa_app/settings.gradle
           rootProject.name = "GoodLuck36Bus"
@@ -85,8 +95,8 @@ jobs:
                   applicationId "io.github.kalaniyai_hub.twa"
                   minSdk 24
                   targetSdk 34
-                  versionCode 10
-                  versionName "1.0.9"
+                  versionCode 12
+                  versionName "1.0.11"
               }
 
               signingConfigs {

@@ -12,6 +12,7 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
       PATH: /usr/local/lib/android/sdk/cmdline-tools/latest/bin:/usr/local/lib/android/sdk/platform-tools:/usr/local/bin:/usr/bin:/bin
     steps:
       - name: Checkout repository
@@ -36,8 +37,6 @@ jobs:
         run: npm install -g @bubblewrap/cli
 
       - name: Generate signed keystore and TWA project
-        env:
-          JDK_PATH: ${{ steps.setup_java.outputs.path }}
         run: |
           keytool -genkeypair -v -keystore android.keystore \
             -alias goodluck36bus -keyalg RSA -keysize 2048 \
@@ -79,20 +78,21 @@ jobs:
             }
           }
           EOF
-          printf "n\n${JDK_PATH}\nn\n${ANDROID_HOME}\n" | bubblewrap update --skipPwaValidation || true
+          JDK_DIR=$(dirname $(dirname $(readlink -f $(which java))))
+          printf "n\n${JDK_DIR}\nn\n${ANDROID_HOME}\n" | bubblewrap update --skipPwaValidation || true
 
       - name: Build Android App Bundle (.aab)
         env:
           BUBBLEWRAP_KEYSTORE_PASSWORD: GoodLuck@36Bus
           BUBBLEWRAP_KEY_PASSWORD: GoodLuck@36Bus
-          JDK_PATH: ${{ steps.setup_java.outputs.path }}
         run: |
           cd app_src
+          JDK_DIR=$(dirname $(dirname $(readlink -f $(which java))))
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
             ./gradlew bundleRelease -Pandroid.injected.signing.store.file=../android.keystore -Pandroid.injected.signing.store.password=GoodLuck@36Bus -Pandroid.injected.signing.key.alias=goodluck36bus -Pandroid.injected.signing.key.password=GoodLuck@36Bus
           else
-            printf "n\n${JDK_PATH}\nn\n${ANDROID_HOME}\n" | bubblewrap build --skipPwaValidation
+            printf "n\n${JDK_DIR}\nn\n${ANDROID_HOME}\n" | bubblewrap build --skipPwaValidation
           fi
 
       - name: Upload AAB Artifact

@@ -1,4 +1,4 @@
-name: Build GOOD LUCK 36 BUS V3 API36 AAB
+name: Build GOOD LUCK 36 BUS Star Mahuva AAB
 
 on:
   workflow_dispatch:
@@ -33,33 +33,34 @@ jobs:
       - name: Generate fresh keystore and build signed release AAB
         run: |
           set -e
-          mkdir -p twa_v3_36/app/src/main/java/com/goodluck36bus/v3/live
-          mkdir -p twa_v3_36/app/src/main/res/values
+          rm -rf star_mahuva_2026
+          mkdir -p star_mahuva_2026/app/src/main/java/in/mahuva/bus36/star/booking
+          mkdir -p star_mahuva_2026/app/src/main/res/values
 
           keytool -genkeypair -v \
-            -keystore twa_v3_36/goodluck-v3.keystore \
+            -keystore star_mahuva_2026/star_booking_2026.keystore \
             -storetype JKS \
-            -alias goodluck_v3_key \
+            -alias star_alias_2026 \
             -keyalg RSA \
             -keysize 2048 \
             -validity 10000 \
-            -storepass GoodLuckV3@2026 \
-            -keypass GoodLuckV3@2026 \
-            -dname "CN=GOOD LUCK 36 BUS, OU=GOOD LUCK LIMDA TRAVELS, O=GOOD LUCK 36 BUS, L=Mahuva, ST=Gujarat, C=IN"
+            -storepass StarBooking@2026 \
+            -keypass StarBooking@2026 \
+            -dname "CN=STAR MAHUVA BOOKING, OU=BUS BOOKING DESK, O=GOOD LUCK 36 BUS, L=Mahuva, ST=Gujarat, C=IN"
 
-          cat << 'EOF' > twa_v3_36/settings.gradle
-          rootProject.name = "GoodLuck36BusV3"
+          cat << 'EOF' > star_mahuva_2026/settings.gradle
+          rootProject.name = "StarMahuvaBooking"
           include ':app'
           EOF
 
-          cat << 'EOF' > twa_v3_36/build.gradle
+          cat << 'EOF' > star_mahuva_2026/build.gradle
           buildscript {
               repositories {
                   google()
                   mavenCentral()
               }
               dependencies {
-                  classpath 'com.android.tools.build:gradle:8.7.2'
+                  classpath 'com.android.tools.build:gradle:8.5.2'
               }
           }
           allprojects {
@@ -70,22 +71,23 @@ jobs:
           }
           EOF
 
-          cat << 'EOF' > twa_v3_36/gradle.properties
+          cat << 'EOF' > star_mahuva_2026/gradle.properties
           org.gradle.jvmargs=-Xmx2048m
           android.useAndroidX=true
+          android.suppressUnsupportedCompileSdk=36
           EOF
 
-          cat << 'EOF' > twa_v3_36/app/build.gradle
+          cat << 'EOF' > star_mahuva_2026/app/build.gradle
           plugins {
               id 'com.android.application'
           }
 
           android {
-              namespace "com.goodluck36bus.v3.live"
+              namespace "in.mahuva.bus36.star.booking"
               compileSdk 36
 
               defaultConfig {
-                  applicationId "com.goodluck36bus.v3.live"
+                  applicationId "in.mahuva.bus36.star.booking"
                   minSdk 24
                   targetSdk 36
                   versionCode 1
@@ -94,10 +96,10 @@ jobs:
 
               signingConfigs {
                   release {
-                      storeFile file("../goodluck-v3.keystore")
-                      storePassword "GoodLuckV3@2026"
-                      keyAlias "goodluck_v3_key"
-                      keyPassword "GoodLuckV3@2026"
+                      storeFile file("../star_booking_2026.keystore")
+                      storePassword "StarBooking@2026"
+                      keyAlias "star_alias_2026"
+                      keyPassword "StarBooking@2026"
                   }
               }
 
@@ -115,18 +117,18 @@ jobs:
           }
 
           dependencies {
-              implementation 'androidx.appcompat:appcompat:1.7.0'
-              implementation 'androidx.browser:browser:1.8.0'
+              implementation 'androidx.appcompat:appcompat:1.6.1'
+              implementation 'androidx.browser:browser:1.7.0'
           }
           EOF
 
-          cat << 'EOF' > twa_v3_36/app/src/main/res/values/strings.xml
+          cat << 'EOF' > star_mahuva_2026/app/src/main/res/values/strings.xml
           <resources>
               <string name="app_name">GOOD LUCK 36 BUS</string>
           </resources>
           EOF
 
-          cat << 'EOF' > twa_v3_36/app/src/main/AndroidManifest.xml
+          cat << 'EOF' > star_mahuva_2026/app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET" />
@@ -147,8 +149,8 @@ jobs:
           </manifest>
           EOF
 
-          cat << 'EOF' > twa_v3_36/app/src/main/java/com/goodluck36bus/v3/live/MainActivity.java
-          package com.goodluck36bus.v3.live;
+          cat << 'EOF' > star_mahuva_2026/app/src/main/java/in/mahuva/bus36/star/booking/MainActivity.java
+          package in.mahuva.bus36.star.booking;
 
           import android.net.Uri;
           import android.os.Bundle;
@@ -168,18 +170,18 @@ jobs:
           }
           EOF
 
-          gradle wrapper --gradle-version 8.9 -p twa_v3_36 || true
+          gradle wrapper --gradle-version 8.7 -p star_mahuva_2026 || true
 
-          cd twa_v3_36
+          cd star_mahuva_2026
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
-            ./gradlew bundleRelease --no-daemon --offline || ./gradlew bundleRelease --no-daemon
+            ./gradlew bundleRelease --no-daemon
           else
-            gradle bundleRelease --no-daemon --offline || gradle bundleRelease --no-daemon
+            gradle bundleRelease --no-daemon
           fi
 
       - name: Upload AAB Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: goodluck-36bus-v3-api36-aab
+          name: goodluck-star-mahuva-aab
           path: "**/app/build/outputs/bundle/release/app-release.aab"

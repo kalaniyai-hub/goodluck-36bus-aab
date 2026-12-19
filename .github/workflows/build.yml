@@ -1,4 +1,4 @@
-name: Build GOOD LUCK 36 BUS V2 AAB
+name: Build GOOD LUCK 36 BUS Fresh AAB
 
 on:
   workflow_dispatch:
@@ -24,34 +24,29 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Generate fresh keystore and build release AAB
+      - name: Generate fresh keystore and build signed release AAB
         run: |
           set -e
-          mkdir -p twa_v2/app/src/main/java/io/github/kalaniyai_hub/goodluck36bus/v2
-          mkdir -p twa_v2/app/src/main/res/values
+          mkdir -p twa_fresh/app/src/main/java/com/goodluck36bus/fresh/app
+          mkdir -p twa_fresh/app/src/main/res/values
 
           keytool -genkeypair -v \
-            -keystore twa_v2/goodluck-v2.keystore \
+            -keystore twa_fresh/goodluck-fresh.keystore \
             -storetype JKS \
-            -alias goodluck_v2_key \
+            -alias goodluck_fresh_key \
             -keyalg RSA \
             -keysize 2048 \
             -validity 10000 \
-            -storepass GoodLuckV2@2026 \
-            -keypass GoodLuckV2@2026 \
+            -storepass GoodLuckFresh@2026 \
+            -keypass GoodLuckFresh@2026 \
             -dname "CN=GOOD LUCK 36 BUS, OU=GOOD LUCK LIMDA TRAVELS, O=GOOD LUCK 36 BUS, L=Mahuva, ST=Gujarat, C=IN"
 
-          keytool -list -v \
-            -keystore twa_v2/goodluck-v2.keystore \
-            -alias goodluck_v2_key \
-            -storepass GoodLuckV2@2026 | grep -E "Alias name:|SHA1:|SHA256:" || true
-
-          cat << 'EOF' > twa_v2/settings.gradle
-          rootProject.name = "GoodLuck36BusV2"
+          cat << 'EOF' > twa_fresh/settings.gradle
+          rootProject.name = "GoodLuck36BusFresh"
           include ':app'
           EOF
 
-          cat << 'EOF' > twa_v2/build.gradle
+          cat << 'EOF' > twa_fresh/build.gradle
           buildscript {
               repositories {
                   google()
@@ -69,22 +64,22 @@ jobs:
           }
           EOF
 
-          cat << 'EOF' > twa_v2/gradle.properties
+          cat << 'EOF' > twa_fresh/gradle.properties
           org.gradle.jvmargs=-Xmx2048m
           android.useAndroidX=true
           EOF
 
-          cat << 'EOF' > twa_v2/app/build.gradle
+          cat << 'EOF' > twa_fresh/app/build.gradle
           plugins {
               id 'com.android.application'
           }
 
           android {
-              namespace "io.github.kalaniyai_hub.goodluck36bus.v2"
+              namespace "com.goodluck36bus.fresh.app"
               compileSdk 34
 
               defaultConfig {
-                  applicationId "io.github.kalaniyai_hub.goodluck36bus.v2"
+                  applicationId "com.goodluck36bus.fresh.app"
                   minSdk 24
                   targetSdk 34
                   versionCode 1
@@ -93,10 +88,10 @@ jobs:
 
               signingConfigs {
                   release {
-                      storeFile file("../goodluck-v2.keystore")
-                      storePassword "GoodLuckV2@2026"
-                      keyAlias "goodluck_v2_key"
-                      keyPassword "GoodLuckV2@2026"
+                      storeFile file("../goodluck-fresh.keystore")
+                      storePassword "GoodLuckFresh@2026"
+                      keyAlias "goodluck_fresh_key"
+                      keyPassword "GoodLuckFresh@2026"
                   }
               }
 
@@ -119,13 +114,13 @@ jobs:
           }
           EOF
 
-          cat << 'EOF' > twa_v2/app/src/main/res/values/strings.xml
+          cat << 'EOF' > twa_fresh/app/src/main/res/values/strings.xml
           <resources>
               <string name="app_name">GOOD LUCK 36 BUS</string>
           </resources>
           EOF
 
-          cat << 'EOF' > twa_v2/app/src/main/AndroidManifest.xml
+          cat << 'EOF' > twa_fresh/app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET" />
@@ -146,8 +141,8 @@ jobs:
           </manifest>
           EOF
 
-          cat << 'EOF' > twa_v2/app/src/main/java/io/github/kalaniyai_hub/goodluck36bus/v2/MainActivity.java
-          package io.github.kalaniyai_hub.goodluck36bus.v2;
+          cat << 'EOF' > twa_fresh/app/src/main/java/com/goodluck36bus/fresh/app/MainActivity.java
+          package com.goodluck36bus.fresh.app;
 
           import android.net.Uri;
           import android.os.Bundle;
@@ -167,9 +162,9 @@ jobs:
           }
           EOF
 
-          gradle wrapper --gradle-version 8.2 -p twa_v2 || true
+          gradle wrapper --gradle-version 8.2 -p twa_fresh || true
 
-          cd twa_v2
+          cd twa_fresh
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
             ./gradlew bundleRelease --no-daemon --offline || ./gradlew bundleRelease --no-daemon
@@ -180,5 +175,5 @@ jobs:
       - name: Upload AAB Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: goodluck-36bus-v2-aab
+          name: goodluck-36bus-fresh-aab
           path: "**/app/build/outputs/bundle/release/app-release.aab"

@@ -25,10 +25,17 @@ jobs:
           java-version: "17"
 
       - name: Create Gradle TWA project and build signed AAB
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -e
           mkdir -p twa_app/app/src/main/java/io/github/kalaniyai_hub/twa
           mkdir -p twa_app/app/src/main/res/values
+
+          echo "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 -d > twa_app/android.keystore
 
           cat << 'EOF' > twa_app/settings.gradle
           rootProject.name = "GoodLuck36Bus"
@@ -58,7 +65,7 @@ jobs:
           android.useAndroidX=true
           EOF
 
-          cat << 'EOF' > twa_app/app/build.gradle
+          cat << EOF > twa_app/app/build.gradle
           plugins {
               id 'com.android.application'
           }
@@ -71,16 +78,16 @@ jobs:
                   applicationId "io.github.kalaniyai_hub.twa"
                   minSdk 24
                   targetSdk 34
-                  versionCode 4
-                  versionName "1.0.3"
+                  versionCode 6
+                  versionName "1.0.5"
               }
 
               signingConfigs {
                   release {
                       storeFile file("../android.keystore")
-                      storePassword "GoodLuck@36Bus"
-                      keyAlias "goodluck36bus"
-                      keyPassword "GoodLuck@36Bus"
+                      storePassword "${KEYSTORE_PASSWORD}"
+                      keyAlias "${KEY_ALIAS}"
+                      keyPassword "${KEY_PASSWORD}"
                   }
               }
 
@@ -152,10 +159,6 @@ jobs:
           EOF
 
           gradle wrapper --gradle-version 8.2 -p twa_app || true
-          keytool -genkeypair -v -keystore twa_app/android.keystore \
-            -alias goodluck36bus -keyalg RSA -keysize 2048 \
-            -validity 10000 -storepass GoodLuck@36Bus -keypass GoodLuck@36Bus \
-            -dname "CN=Good Luck Limda Travels, OU=App, O=Good Luck 36 Bus, L=Mahuva, S=Gujarat, C=IN"
 
           cd twa_app
           if [ -f "./gradlew" ]; then

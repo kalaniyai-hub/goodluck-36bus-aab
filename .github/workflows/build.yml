@@ -12,105 +12,161 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      JAVA_HOME: /usr/lib/jvm/temurin-17-jdk-amd64
       PATH: /usr/local/lib/android/sdk/cmdline-tools/latest/bin:/usr/local/lib/android/sdk/platform-tools:/usr/local/bin:/usr/bin:/bin
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
       - name: Setup Java 17
-        id: setup_java
         uses: actions/setup-java@v4
         with:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Accept Android SDK Licenses
-        run: yes | sdkmanager --licenses >/dev/null 2>&1 || true
-
-      - name: Install Bubblewrap
-        run: npm install -g @bubblewrap/cli
-
-      - name: Configure Bubblewrap and generate TWA project
+      - name: Create Gradle TWA project and build signed AAB
         run: |
-          JDK_DIR="${{ steps.setup_java.outputs.path }}"
-          if [ -z "$JDK_DIR" ]; then
-            JDK_DIR="/usr/lib/jvm/temurin-17-jdk-amd64"
-          fi
+          set -e
+          mkdir -p twa_app/app/src/main/java/io/github/kalaniyai_hub/twa
+          mkdir -p twa_app/app/src/main/res/values
 
-          mkdir -p ~/.bubblewrap
-          cat << EOF > ~/.bubblewrap/config.json
-          {
-            "jdkPath": "${JDK_DIR}",
-            "androidSdkPath": "/usr/local/lib/android/sdk"
+          cat << 'EOF' > twa_app/settings.gradle
+          rootProject.name = "GoodLuck36Bus"
+          include ':app'
+          EOF
+
+          cat << 'EOF' > twa_app/build.gradle
+          buildscript {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+              dependencies {
+                  classpath 'com.android.tools.build:gradle:8.2.2'
+              }
+          }
+          allprojects {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
           }
           EOF
 
-          keytool -genkeypair -v -keystore android.keystore \
+          cat << 'EOF' > twa_app/gradle.properties
+          org.gradle.jvmargs=-Xmx2048m
+          android.useAndroidX=true
+          EOF
+
+          cat << 'EOF' > twa_app/app/build.gradle
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace "io.github.kalaniyai_hub.twa"
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId "io.github.kalaniyai_hub.twa"
+                  minSdk 21
+                  targetSdk 34
+                  versionCode 3
+                  versionName "1.0.2"
+              }
+
+              signingConfigs {
+                  release {
+                      storeFile file("../android.keystore")
+                      storePassword "GoodLuck@36Bus"
+                      keyAlias "goodluck36bus"
+                      keyPassword "GoodLuck@36Bus"
+                  }
+              }
+
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                      minifyEnabled false
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+
+          dependencies {
+              implementation 'androidx.appcompat:appcompat:1.6.1'
+              implementation 'androidx.browser:browser:1.7.0'
+          }
+          EOF
+
+          cat << 'EOF' > twa_app/app/src/main/res/values/strings.xml
+          <resources>
+              <string name="app_name">GOOD LUCK 36 BUS</string>
+          </resources>
+          EOF
+
+          cat << 'EOF' > twa_app/app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <application
+                  android:allowBackup="true"
+                  android:label="@string/app_name"
+                  android:theme="@style/Theme.AppCompat.Light.NoActionBar"
+                  android:usesCleartextTraffic="true">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > twa_app/app/src/main/java/io/github/kalaniyai_hub/twa/MainActivity.java
+          package io.github.kalaniyai_hub.twa;
+
+          import android.net.Uri;
+          import android.os.Bundle;
+          import androidx.appcompat.app.AppCompatActivity;
+          import androidx.browser.customtabs.CustomTabsIntent;
+
+          public class MainActivity extends AppCompatActivity {
+              private static final String TARGET_URL = "https://goodluckbusbookingchat.netlify.app/";
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  CustomTabsIntent customTabsIntent = new CustomTabsIntent.Builder().build();
+                  customTabsIntent.launchUrl(this, Uri.parse(TARGET_URL));
+                  finish();
+              }
+          }
+          EOF
+
+          gradle wrapper --gradle-version 8.2 -p twa_app || true
+          keytool -genkeypair -v -keystore twa_app/android.keystore \
             -alias goodluck36bus -keyalg RSA -keysize 2048 \
             -validity 10000 -storepass GoodLuck@36Bus -keypass GoodLuck@36Bus \
             -dname "CN=Good Luck Limda Travels, OU=App, O=Good Luck 36 Bus, L=Mahuva, S=Gujarat, C=IN"
 
-          mkdir -p app_src
-          cd app_src
-          cat << 'EOF' > twa-manifest.json
-          {
-            "packageId": "io.github.kalaniyai_hub.twa",
-            "host": "goodluckbusbookingchat.netlify.app",
-            "name": "GOOD LUCK 36 BUS",
-            "launcherName": "GOOD LUCK 36 BUS",
-            "display": "standalone",
-            "themeColor": "#ffffff",
-            "navigationColor": "#ffffff",
-            "backgroundColor": "#ffffff",
-            "startUrl": "/",
-            "iconUrl": "https://goodluckbusbookingchat.netlify.app/favicon.ico",
-            "signingKey": {
-              "path": "../android.keystore",
-              "alias": "goodluck36bus"
-            },
-            "appVersionName": "1.0.0",
-            "appVersionCode": 2,
-            "enableNotifications": false,
-            "shortcuts": [],
-            "generatorApp": "bubblewrap-cli",
-            "webManifestUrl": "https://goodluckbusbookingchat.netlify.app/manifest.json",
-            "fallbackType": "customtabs",
-            "orientation": "default",
-            "fingerprints": [],
-            "additionalTrustedOrigins": [],
-            "retainedBundles": [],
-            "requestPermissions": [],
-            "alphaDependencies": {
-              "enabled": false
-            }
-          }
-          EOF
-          bubblewrap update --skipPwaValidation < /dev/null || true
-
-      - name: Build Android App Bundle (.aab)
-        env:
-          BUBBLEWRAP_KEYSTORE_PASSWORD: GoodLuck@36Bus
-          BUBBLEWRAP_KEY_PASSWORD: GoodLuck@36Bus
-        run: |
-          cd app_src
+          cd twa_app
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
-            ./gradlew bundleRelease \
-              -Pandroid.injected.signing.store.file="$(pwd)/../android.keystore" \
-              -Pandroid.injected.signing.store.password=GoodLuck@36Bus \
-              -Pandroid.injected.signing.key.alias=goodluck36bus \
-              -Pandroid.injected.signing.key.password=GoodLuck@36Bus
+            ./gradlew bundleRelease --no-daemon
           else
-            bubblewrap build --skipPwaValidation < /dev/null
+            gradle bundleRelease --no-daemon
           fi
 
       - name: Upload AAB Artifact
         uses: actions/upload-artifact@v4
         with:
           name: goodluck-36bus-release-aab
-          path: "**/*.aab"
+          path: "**/app/build/outputs/bundle/release/app-release.aab"

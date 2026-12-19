@@ -35,7 +35,7 @@ jobs:
           mkdir -p twa_app/app/src/main/java/io/github/kalaniyai_hub/twa
           mkdir -p twa_app/app/src/main/res/values
 
-          echo "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 -d > twa_app/android.keystore
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > twa_app/android.keystore
 
           cat << 'EOF' > twa_app/settings.gradle
           rootProject.name = "GoodLuck36Bus"
@@ -65,7 +65,7 @@ jobs:
           android.useAndroidX=true
           EOF
 
-          cat << EOF > twa_app/app/build.gradle
+          cat << 'EOF' > twa_app/app/build.gradle
           plugins {
               id 'com.android.application'
           }
@@ -78,16 +78,16 @@ jobs:
                   applicationId "io.github.kalaniyai_hub.twa"
                   minSdk 24
                   targetSdk 34
-                  versionCode 7
-                  versionName "1.0.6"
+                  versionCode 8
+                  versionName "1.0.7"
               }
 
               signingConfigs {
                   release {
                       storeFile file("../android.keystore")
-                      storePassword "${KEYSTORE_PASSWORD}"
-                      keyAlias "${KEY_ALIAS}"
-                      keyPassword "${KEY_PASSWORD}"
+                      storePassword System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASSWORD")
                   }
               }
 

@@ -1,4 +1,4 @@
-Name: Build GOOD LUCK 36 BUS Star Mahuva AAB
+name: Build GOOD LUCK 36 BUS Star Mahuva AAB
 
 on:
   workflow_dispatch:

@@ -1,18 +1,16 @@
 name: Generate Upload Key and PEM
-
 on:
   workflow_dispatch:
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Create RSA keystore and PEM certificate
+      - name: Generate key and PEM
         run: |
           keytool -genkeypair -alias upload -keyalg RSA -keysize 2048 -validity 9125 -keystore upload-keystore.jks -storepass ChangeMe123! -keypass ChangeMe123! -dname "CN=GOOD LUCK 36 BUS, OU=Mahuva, O=GOOD LUCK LIMDA TRAVELS, L=Mahuva, S=Gujarat, C=IN"
-          keytool -export -rfc -keystore upload-keystore.jks -alias upload -storepass ChangeMe123! -file upload_certificate.pem
-
-      - name: Upload artifact
+          keytool -exportcert -rfc -keystore upload-keystore.jks -alias upload -storepass ChangeMe123! -file cert.pem
+          openssl x509 -in cert.pem -out upload_certificate.pem
+      - name: Upload bundle
         uses: actions/upload-artifact@v4
         with:
           name: upload-key-bundle

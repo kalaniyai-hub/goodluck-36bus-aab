@@ -6,21 +6,25 @@ on:
 jobs:
   generate-key:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
-
-      - name: Generate Keystore and PEM
+      - name: Generate Key and Print PEM
         run: |
-          keytool -genkeypair -alias upload -keyalg RSA -keysize 2048 -validity 9125 -keystore upload-keystore.jks -storepass ChangeMe123! -keypass ChangeMe123! -dname "CN=GOOD LUCK 36 BUS, OU=Mahuva, O=GOOD LUCK LIMDA TRAVELS, L=Mahuva, S=Gujarat, C=IN"
-          keytool -exportcert -rfc -keystore upload-keystore.jks -alias upload -storepass ChangeMe123! -file upload_certificate.pem
+          keytool -genkeypair \
+            -alias upload \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 9125 \
+            -keystore upload-keystore.jks \
+            -storepass ChangeMe123! \
+            -keypass ChangeMe123! \
+            -dname "CN=GOOD LUCK 36 BUS, OU=Mahuva, O=GOOD LUCK LIMDA TRAVELS, L=Mahuva, S=Gujarat, C=IN"
 
-      - name: Commit PEM to repo
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add upload_certificate.pem upload-keystore.jks
-          git commit -m "Add upload key and PEM certificate" || true
-          git push
+          keytool -export -rfc \
+            -alias upload \
+            -file upload_certificate.pem \
+            -keystore upload-keystore.jks \
+            -storepass ChangeMe123!
+
+          echo "========== COPY BELOW =========="
+          cat upload_certificate.pem
+          echo "========== COPY ABOVE =========="
